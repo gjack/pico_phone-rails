@@ -88,6 +88,10 @@ module PicoPhone
           resolved_region = region || pico_phone_rails_static_phone_search_region!
 
           e164 = PicoPhone.parse(term.to_s, resolved_region).e164
+          # A term that isn't a phone number has no E.164 (nil), and matching nil would return
+          # every row whose own number didn't parse.
+          return none if e164.nil?
+
           where(column => e164)
         end
 

@@ -138,6 +138,8 @@ module PicoPhone
           resolved_region = region || pico_phone_rails_static_extraction_region!
 
           e164 = PicoPhone.parse(term.to_s, resolved_region).e164
+          return none if e164.nil?
+
           joins(:extracted_phone_number_records)
             .where(PicoPhone::Rails::ExtractedPhoneNumber.table_name => { e164: e164 })
             .distinct

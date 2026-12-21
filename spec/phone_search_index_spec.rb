@@ -122,6 +122,13 @@ RSpec.describe PicoPhone::Rails::PhoneSearchIndex do
       expect(model_class.phone_number_index_matching("415-555-0100")).to be_empty
     end
 
+    it "returns no results for a search term that isn't a phone number, not the rows whose number didn't parse" do
+      model_class.create!(number: "(510) 274-5656")
+      model_class.create!(number: "call the front desk")
+
+      expect(model_class.phone_number_index_matching("not a number")).to be_empty
+    end
+
     it "raises SearchColumnNotConfigured when columns: didn't configure :e164" do
       no_e164_class = Class.new(ActiveRecord::Base) do
         self.table_name = "phone_numbers"

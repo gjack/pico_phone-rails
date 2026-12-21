@@ -72,6 +72,12 @@ RSpec.describe "extract_phone_numbers_from with persist: true" do
       expect(model_class.containing_phone_number("415-555-0100")).to be_empty
     end
 
+    it "returns no results for a search term that isn't a phone number" do
+      model_class.create!(body: "call 510-274-5656")
+
+      expect(model_class.containing_phone_number("not a number")).to be_empty
+    end
+
     it "raises PersistenceNotEnabled for a model that never opted into persist: true" do
       not_persisted_class = Class.new(ActiveRecord::Base) do
         self.table_name = "notes"
