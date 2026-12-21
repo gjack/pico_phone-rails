@@ -20,6 +20,12 @@ RSpec.describe PicoPhone::Rails::Type do
     expect(raw).to eq("+15102745656")
   end
 
+  it "serializes a number valid for another region to E.164 too" do
+    contact = model_class.create!(phone: "+44 20 7946 0958")
+    raw = model_class.connection.select_value("SELECT phone FROM contacts WHERE id = #{contact.id}")
+    expect(raw).to eq("+442079460958")
+  end
+
   it "round-trips unparseable input via #to_s without raising" do
     contact = model_class.create!(phone: "garbage")
     expect(model_class.find(contact.id).phone.to_s).to eq("garbage")

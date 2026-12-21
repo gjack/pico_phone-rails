@@ -64,6 +64,6 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   spec.add_dependency "activemodel", ">= 7.0"
-  spec.add_dependency "pico_phone", ">= 0.6"
+  spec.add_dependency "pico_phone", ">= 0.10"
   spec.add_dependency "railties", ">= 7.0"
 end

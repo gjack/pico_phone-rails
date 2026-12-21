@@ -3,7 +3,7 @@ PATH
   specs:
     pico_phone-rails (0.6.0)
       activemodel (>= 7.0)
-      pico_phone (>= 0.6)
+      pico_phone (>= 0.10)
       railties (>= 7.0)
 
 GEM
@@ -106,13 +106,17 @@ GEM
     parser (3.3.12.0)
       ast (~> 2.4.1)
       racc
-    pico_phone (0.6.3)
+    pico_phone (0.10.1)
       rice (~> 4.3)
-    pico_phone (0.6.3-aarch64-linux)
+    pico_phone (0.10.1-aarch64-linux-gnu)
       rice (~> 4.3)
-    pico_phone (0.6.3-arm64-darwin)
+    pico_phone (0.10.1-aarch64-linux-musl)
       rice (~> 4.3)
-    pico_phone (0.6.3-x86_64-linux)
+    pico_phone (0.10.1-arm64-darwin)
+      rice (~> 4.3)
+    pico_phone (0.10.1-x86_64-linux-gnu)
+      rice (~> 4.3)
+    pico_phone (0.10.1-x86_64-linux-musl)
       rice (~> 4.3)
     pp (0.6.4)
       prettyprint

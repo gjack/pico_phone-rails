@@ -40,6 +40,9 @@ contact.phone.e164   # => "+15102745656"
 
 Reads deserialize to a `PicoPhone::PhoneNumber`; writes serialize back to E.164
 when valid. `nil` and unparseable input survive the round-trip without raising.
+A valid number from another region (`"+44 20 7946 0958"` in a `region: "US"`
+attribute) is stored as E.164 too: `region:` only says how to read digits
+written without a country code. Use the validator's `region:` to require one.
 
 ### Normalizer
 
@@ -51,7 +54,8 @@ end
 
 A `before_validation` callback that rewrites the column to E.164 when it parses
 as valid, so formatting noise ("(510) 274-5656") is stripped before the
-validator runs. Pairs naturally with the validator above.
+validator runs. As with the attribute type, that includes a valid number from
+another region. Pairs naturally with the validator above.
 
 ### Extraction
 
