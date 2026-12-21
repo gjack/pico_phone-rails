@@ -13,6 +13,18 @@ gem "pico_phone-rails"
 
 ## Usage
 
+### App-wide default region
+
+Every feature below takes a `region:` used to read national-format input
+(digits written without a `+` country code). To set one for the whole app,
+use pico_phone's own setting, which every feature falls back to when
+`region:` is omitted:
+
+```ruby
+# config/initializers/pico_phone.rb
+PicoPhone.default_country = "US"
+```
+
 ### Validator
 
 ```ruby
@@ -40,6 +52,9 @@ contact.phone.e164   # => "+15102745656"
 
 Reads deserialize to a `PicoPhone::PhoneNumber`; writes serialize back to E.164
 when valid. `nil` and unparseable input survive the round-trip without raising.
+A valid number from another region (`"+44 20 7946 0958"` in a `region: "US"`
+attribute) is stored as E.164 too: `region:` only says how to read digits
+written without a country code. Use the validator's `region:` to require one.
 
 ### Normalizer
 
@@ -51,7 +66,8 @@ end
 
 A `before_validation` callback that rewrites the column to E.164 when it parses
 as valid, so formatting noise ("(510) 274-5656") is stripped before the
-validator runs. Pairs naturally with the validator above.
+validator runs. As with the attribute type, that includes a valid number from
+another region. Pairs naturally with the validator above.
 
 ### Extraction
 
@@ -188,17 +204,24 @@ the other.)
 <%= f.pico_phone_field :phone, region: "US" %>
 ```
 
-Renders an `<input type="tel">` showing the number in national format when
-it parses validly, or exactly what the user typed otherwise -- so re-editing
-an invalid or partial number never shows a blank or garbled reformat. Works
-whether the attribute is a plain string or already a `PicoPhone::PhoneNumber`
-(via the attribute type above), and accepts `region:` as a String, Symbol
-(instance method on the form's object), or Proc, same resolution rules as
-extraction and the search index:
+Renders an `<input type="tel">` showing a valid number in national format when
+it belongs to the field's region, in international format when it belongs to
+another region (so `"+442079460958"` in a `region: "US"` field shows as
+`"+44 20 7946 0958"`, keeping its country code), and exactly what the user
+typed otherwise -- so re-editing an invalid or partial number never shows a
+blank or garbled reformat. Works whether the attribute is a plain string or
+already a `PicoPhone::PhoneNumber` (via the attribute type above), and accepts
+`region:` as a String, Symbol (instance method on the form's object), or Proc,
+same resolution rules as extraction and the search index:
 
 ```ruby
 f.pico_phone_field :phone, region: ->(contact) { contact.organization.region }
 ```
+
+Without `region:`, `f.pico_phone_field` uses the region of the attribute's
+`:phone_number` type, then `PicoPhone.default_country`. With none of those,
+every valid number shows in international format, since national digits
+couldn't be read back on submit without a region.
 
 Named `pico_phone_field`/`pico_phone_field_tag` rather than Rails' own
 `phone_field`/`f.phone_field` (an existing core alias for `telephone_field`,
@@ -253,6 +276,12 @@ left exactly as typed -- there's no reliable way to tell which of several
 countries it might belong to from the digits alone, and guessing wrong
 would mean showing the user a different, real phone number than the one
 they meant.
+
+Without `region:` (on `pico_phone_field_tag`, or on `f.pico_phone_field`
+with no region from the attribute type either), any valid number clears
+the error, like a validator without `region:`. It reformats to national
+format if it belongs to `PicoPhone.default_country`, and to international
+format otherwise.
 
 Whether a cross-country match also clears the error is controlled by
 `strict:`:

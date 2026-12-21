@@ -14,6 +14,12 @@ RSpec.describe PicoPhone::Rails::Normalizer do
     expect(contact.phone).to eq("+15102745656")
   end
 
+  it "rewrites a number valid for another region to E.164 too" do
+    contact = model_class.new(phone: "+44 20 7946 0958")
+    contact.valid?
+    expect(contact.phone).to eq("+442079460958")
+  end
+
   it "leaves unparseable input untouched so a validator can flag it" do
     contact = model_class.new(phone: "garbage")
     contact.valid?

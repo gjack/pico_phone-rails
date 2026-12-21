@@ -88,6 +88,10 @@ module PicoPhone
           resolved_region = region || pico_phone_rails_static_phone_search_region!
 
           e164 = PicoPhone.parse(term.to_s, resolved_region).e164
+          # A term that isn't a phone number has no E.164 (nil), and matching nil would return
+          # every row whose own number didn't parse.
+          return none if e164.nil?
+
           where(column => e164)
         end
 
@@ -161,8 +165,9 @@ module PicoPhone
       # @param columns [Hash{Symbol => Symbol}]
       # @return [Hash{Symbol => String, nil}] actual column name => value to write
       def pico_phone_rails_phone_search_index_values(phone_number, resolved_region, columns)
-        e164 = pico_phone_rails_safe_phone_call(phone_number, :e164)
-        national_digits = pico_phone_rails_safe_phone_call(phone_number, :national)&.gsub(/\D/, "")
+        # Both are nil for input that doesn't parse, leaving every column nil.
+        e164 = phone_number.e164
+        national_digits = phone_number.national&.gsub(/\D/, "")
 
         values = {
           e164: e164,
@@ -174,16 +179,6 @@ module PicoPhone
         columns.each_with_object({}) { |(key, column), result| result[column] = values[key] }
       end
       private :pico_phone_rails_phone_search_index_values
-
-      # @param phone_number [PicoPhone::PhoneNumber]
-      # @param method_name [Symbol]
-      # @return [String, nil] +nil+ if +method_name+ raises on unparseable input
-      def pico_phone_rails_safe_phone_call(phone_number, method_name)
-        phone_number.public_send(method_name)
-      rescue TypeError
-        nil
-      end
-      private :pico_phone_rails_safe_phone_call
     end
   end
 end

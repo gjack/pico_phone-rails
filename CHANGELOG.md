@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 - 2026-12-21
+
+- Require `pico_phone` 0.10 or newer. pico_phone 0.10 matches libphonenumber: `valid?` checks a number against the region it belongs to, with `region:` only used to read digits written without a country code. So the attribute type and `normalize_phone` now store a valid number from another region (e.g. `"+44 20 7946 0958"` in a `region: "US"` attribute) as E.164 instead of as typed. To require numbers from one region, give the validator `region:`.
+- Phone fields show a valid number from another region than the field's in international format (`"+44 20 7946 0958"` in a `region: "US"` field), instead of in its national format without the country code. A number of the field's region still shows in national format. This is the rule live validation already used on blur.
+- `f.pico_phone_field` without `region:` uses the region of the attribute's `:phone_number` type, then `PicoPhone.default_country`. A field with no region at all now shows valid numbers in international format (`"+1 510-274-5656"`, was `"(510) 274-5656"`): shown nationally, saving the form unchanged stored the national digits, which can't be read without a region. Live validation without a region does the same, and accepts any valid number.
+- `phone_number_index_matching` returns no rows for a search term that isn't a phone number, instead of every row whose own number didn't parse. `containing_phone_number` does the same.
+- The README documents `PicoPhone.default_country` as the way to set one region for the whole app.
+
 ## 0.6.0 - 2026-08-08
 
 - Live validation now reformats a number valid for a *different* country than the field's `region:` (one carrying its own `+` or IDD country signal, e.g. `"+44 20 7946 0958"` or `"011 44 20 7946 0958"` dialed out of a US-configured field) to international format on blur, instead of leaving it as raw, unrecognized digits. A bare national-style number with no country signal of its own is left untouched -- there's no reliable way to tell which of several countries it might belong to from the digits alone.
