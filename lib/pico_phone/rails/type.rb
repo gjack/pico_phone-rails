@@ -19,6 +19,9 @@ module PicoPhone
         super()
       end
 
+      # @return [String, nil] the region national-format input is read with
+      attr_reader :region
+
       # @return [Symbol] always +:string+ -- the underlying column stores a plain string
       def type
         :string

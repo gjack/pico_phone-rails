@@ -16,32 +16,33 @@ module PicoPhone
       private
 
       def response_for(phone, region)
-        regional = PicoPhone.parse(phone, region)
-        return regional_payload(regional) if matches_region?(regional, region)
+        phone_number = PicoPhone.parse(phone, region)
+        return any_region_response(phone_number) unless region
+        return regional_payload(phone_number) if phone_number.valid_for_country?(region)
 
-        # `regional`'s #valid?/#country are scoped to `region` even when the input carries its
-        # own country code (a leading "+" or a recognized IDD exit code, e.g. US's "011") --
-        # #valid_countries isn't, since it works off the actually-extracted country code, and
-        # #e164/#international are unaffected by the scoping either. No second parse needed.
-        # A bare national-style number with no country code of its own (e.g. "020 7946 0958"
-        # typed into a region: "US" field) stays invalid here -- #valid_countries comes back
-        # empty because there's no signal pointing at any specific country to check against.
-        return invalid_payload if regional.valid_countries.empty?
+        # Valid for another region, when the input carries its own country code (a leading "+"
+        # or a recognized IDD exit code, e.g. US's "011"). A bare national-style number with no
+        # country code of its own (e.g. "020 7946 0958" typed into a region: "US" field) stays
+        # invalid: it was read as a number of `region`, and there's no signal pointing at any
+        # other specific country.
+        return invalid_payload if phone_number.valid_countries.empty?
 
-        cross_country_payload(regional)
+        cross_country_payload(phone_number)
       end
 
-      def matches_region?(phone_number, region)
-        region ? phone_number.valid_for_country?(region) : phone_number.valid?
+      # No region: like a PhoneValidator without region:, any valid number is valid, and
+      # strict: doesn't apply. PicoPhone.default_country, when set, only decides the format.
+      def any_region_response(phone_number)
+        return invalid_payload unless phone_number.valid?
+
+        default_region = PicoPhone::Rails.default_region
+        return regional_payload(phone_number) if default_region && phone_number.valid_for_country?(default_region)
+
+        { valid: true, blank: false, e164: phone_number.e164, international: phone_number.international }
       end
 
       def regional_payload(phone_number)
-        {
-          valid: true,
-          blank: false,
-          e164: safe_phone_call(phone_number, :e164),
-          national: safe_phone_call(phone_number, :national)
-        }
+        { valid: true, blank: false, e164: phone_number.e164, national: phone_number.national }
       end
 
       def cross_country_payload(phone_number)
@@ -49,8 +50,8 @@ module PicoPhone
         payload = {
           valid: !strict,
           blank: false,
-          e164: safe_phone_call(phone_number, :e164),
-          international: safe_phone_call(phone_number, :international)
+          e164: phone_number.e164,
+          international: phone_number.international
         }
         payload[:message] = invalid_message if strict
         payload
@@ -62,13 +63,6 @@ module PicoPhone
 
       def invalid_message
         I18n.t("errors.messages.invalid_phone")
-      end
-
-      # @return [String, nil] nil if unparseable, matching PhoneSearchIndex's guard
-      def safe_phone_call(phone_number, method_name)
-        phone_number.public_send(method_name)
-      rescue TypeError
-        nil
       end
     end
   end

@@ -82,6 +82,54 @@ RSpec.describe PicoPhone::Rails::Engine do
     )
   end
 
+  context "without a region" do
+    around do |example|
+      previous = PicoPhone.default_country
+      example.run
+    ensure
+      PicoPhone.default_country = previous
+    end
+
+    it "accepts any valid number and formats it as international when PicoPhone.default_country isn't set" do
+      PicoPhone.default_country = nil
+
+      response = post_validate(phone: "+15102745656")
+
+      expect(response).to eq(
+        "valid" => true,
+        "blank" => false,
+        "e164" => "+15102745656",
+        "international" => "+1 510-274-5656"
+      )
+    end
+
+    it "formats a number of PicoPhone.default_country as national" do
+      PicoPhone.default_country = "US"
+
+      response = post_validate(phone: "5102745656")
+
+      expect(response).to eq(
+        "valid" => true,
+        "blank" => false,
+        "e164" => "+15102745656",
+        "national" => "(510) 274-5656"
+      )
+    end
+
+    it "accepts a number valid for another region than PicoPhone.default_country, formatted as international" do
+      PicoPhone.default_country = "US"
+
+      response = post_validate(phone: "+44 20 7946 0958")
+
+      expect(response).to eq(
+        "valid" => true,
+        "blank" => false,
+        "e164" => "+442079460958",
+        "international" => "+44 20 7946 0958"
+      )
+    end
+  end
+
   it "recognizes a foreign number dialed via the region's own IDD exit code, with no +" do
     response = post_validate(phone: "011 44 20 7946 0958", region: "US")
 
